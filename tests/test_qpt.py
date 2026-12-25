@@ -1,7 +1,10 @@
 import numpy as np
 import scipy.linalg as la
 
-from qutip import spre, spost, qeye, sigmax, sigmay, sigmaz, qpt
+from qutip import (
+    Qobj, basis, ket2dm, spre, spost, qeye, sigmax, sigmay, sigmaz, qpt,
+    to_chi,
+)
 from qutip.core.gates import snot, cnot
 
 
@@ -44,3 +47,24 @@ def test_qpt_cnot():
     chi2[13, 12] = chi2[12, 13] = -0.25
 
     assert (la.norm(chi2 - chi1) < 1e-8)
+
+
+def test_qpt_s_gate_orientation():
+    "chi[m, n] goes with E_m rho E_n^dagger, which a symmetric chi can't show"
+
+    U_psi = Qobj([[1, 0], [0, 1j]])
+    U_rho = spre(U_psi) * spost(U_psi.dag())
+    op_basis = [qeye(2), sigmax(), sigmay(), sigmaz()]
+    chi = qpt(U_rho, [op_basis])
+
+    # U_psi = a * I + b * Z, so chi[0, 3] = a * conj(b).
+    a, b = (1 + 1j) / 2, (1 - 1j) / 2
+    assert abs(chi[0, 3] - a * np.conj(b)) < 1e-8
+    np.testing.assert_allclose(chi, to_chi(U_rho).full() / 4, atol=1e-8)
+
+    rho = ket2dm((basis(2, 0) + basis(2, 1)).unit())
+    out = sum(
+        chi[m, n] * op_basis[m] * rho * op_basis[n].dag()
+        for m in range(4) for n in range(4)
+    )
+    assert (out - U_psi * rho * U_psi.dag()).norm() < 1e-8

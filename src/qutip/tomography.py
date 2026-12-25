@@ -171,7 +171,9 @@ def qpt(U, op_basis_list):
     Returns
     -------
     chi : array
-        QPT chi matrix
+        QPT chi matrix, such that the process maps rho to
+        ``sum(chi[m, n] * E[m] * rho * E[n].dag())``, where ``E`` are the
+        tensor products of the basis operators.
 
     """
 
@@ -186,4 +188,4 @@ def qpt(U, op_basis_list):
     M = hstack([EE.full().ravel('F')[:, None] for EE in EE_ops])
     Uvec = U.full().ravel('F')
     chi_vec = la.solve(M, Uvec)
-    return chi_vec.reshape(U.shape).T
+    return chi_vec.reshape(U.shape)

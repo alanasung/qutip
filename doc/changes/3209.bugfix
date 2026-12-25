@@ -1,0 +1,1 @@
+Fix `qpt` returning the transpose of the chi matrix, so that `chi[m, n]` now multiplies `E_m rho E_n^dagger` as in the user guide.
